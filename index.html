@@ -9,19 +9,27 @@
 <body>
   <main id="app">
     <section id="game-container" aria-label="Arcane Clash game">
-      <canvas id="game" width="480" height="270"></canvas>
+      <canvas id="game" width="640" height="360"></canvas>
     </section>
     <footer id="control-bar">
       <div class="bar-group status-group">
         <strong data-i18n="title">Arcane Clash</strong>
-        <span id="status"></span>
-        <span id="resources"></span>
+        <span id="time"></span>
+        <span id="crystals"></span>
+        <span id="energy"></span>
+        <span id="level"></span>
         <span id="selection"></span>
       </div>
       <div class="bar-group command-group">
-        <button id="train-infantry" type="button" data-i18n="trainInfantry"></button>
-        <button id="train-tank" type="button" data-i18n="trainTank"></button>
+        <select id="build-select" aria-label="Build"></select>
+        <button id="place-button" type="button" data-i18n="place"></button>
+        <select id="train-select" aria-label="Train"></select>
+        <button id="train-button" type="button" data-i18n="train"></button>
+        <button id="ability-button" type="button" data-i18n="ability"></button>
         <button id="restart" type="button" data-i18n="restart"></button>
+      </div>
+      <div class="bar-group status-group">
+        <span id="status"></span>
       </div>
       <div class="bar-group language-group">
         <label for="language" data-i18n="language">Language</label>

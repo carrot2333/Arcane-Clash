@@ -2,39 +2,38 @@
 
 [Sélection des langues](README.md) · Français
 
-Un petit RTS 2D pixel art qui fonctionne entièrement dans le navigateur. Le jeu occupe tout l'écran, avec la barre de contrôle sous le champ de bataille.
+Un RTS 2D pixel art fonctionnant dans le navigateur sur Mac, Windows et Linux.
 
 ## Lancer
 
+Node.js 20 ou supérieur est requis. Aucune dépendance n'est nécessaire.
+
 ```bash
-python3 -m http.server 8080
+npm start
 ```
 
-Ouvrez `http://localhost:8080` dans un navigateur moderne. Aucune dépendance n'est requise.
+Ouvrez `http://127.0.0.1:8080` dans un navigateur moderne.
 
 ## Commandes
 
-- **Clic gauche** sur une unité bleue, ou **glisser** un rectangle, pour la sélectionner.
-- **Clic droit** sur le sol pour déplacer les unités sélectionnées.
-- **Clic droit** sur une unité ennemie ou la base rouge pour attaquer.
-- Utilisez **Infanterie** et **Char** dans la barre du bas pour recruter.
-- Utilisez **Recommencer** pour une nouvelle partie.
-- Utilisez le menu **Langue** pour changer l'interface.
+- **WASD / flèches** ou **glisser avec le bouton du milieu** : déplacer la caméra.
+- **Clic gauche / glisser** : sélectionner les unités bleues ou un bâtiment.
+- **Clic droit** : déplacer, attaquer, récolter un cristal ou définir un point de rassemblement.
+- **B** : basculer le terrage du mineur. **F** : basculer le mode siège de l'artillerie.
+- Utilisez la barre inférieure pour placer des bâtiments, recruter, recommencer ou changer de langue.
+- Cliquez sur la minicarte en bas à droite pour déplacer la caméra.
 
-## Unités
+## Système de jeu
 
-- **Infanterie** : 50 ressources, rapide et bon marché.
-- **Char** : 150 ressources, plus lent mais beaucoup plus résistant.
-
-Les deux camps gagnent lentement des ressources. Le camp rouge est contrôlé par une IA simple.
-
-## Objectif
-
-Détruisez la base rouge pour gagner. Si votre base bleue est détruite, vous perdez.
+- Carte herbe de 96×96 avec cristaux bleus, violets et dorés.
+- Récolte et livraison des cristaux, générateurs, énergie, construction et files de production.
+- EXP d'équipe, déblocages de niveau, revenus temporels, récompenses de combat et balise XP centrale.
+- Infanterie, véhicules, unités de soutien, artillerie, tours, boss neutres et buffs d'équipe.
+- Détruisez la base principale rouge pour gagner ; perdez si votre base bleue est détruite.
 
 ## Vérifications
 
 ```bash
-npm test
 npm run check
+npm test
 ```

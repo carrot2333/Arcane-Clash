@@ -2,39 +2,38 @@
 
 [Seleção de idioma](README.md) · Português
 
-Um pequeno RTS de pixel art 2D que funciona totalmente no navegador. O jogo ocupa a tela inteira, com a barra de controle abaixo do campo de batalha.
+Um RTS de pixel art 2D que funciona no navegador no Mac, Windows e Linux.
 
 ## Executar
 
+Requer Node.js 20 ou superior. Não são necessárias dependências.
+
 ```bash
-python3 -m http.server 8080
+npm start
 ```
 
-Abra `http://localhost:8080` em um navegador moderno. Nenhuma dependência é necessária.
+Abra `http://127.0.0.1:8080` em um navegador moderno.
 
 ## Controles
 
-- **Clique esquerdo** em uma unidade azul ou **arraste** um retângulo para selecionar.
-- **Clique direito** no chão para mover as unidades selecionadas.
-- **Clique direito** em uma unidade inimiga ou na base vermelha para atacar.
-- Use **Infantaria** e **Tanque** na barra inferior para recrutar.
-- Use **Reiniciar** para uma nova partida.
-- Use o menu **Idioma** para alterar a interface.
+- **WASD / setas** ou **arrastar com o botão do meio**: mover a câmera.
+- **Clique esquerdo / arrastar**: selecionar unidades azuis ou um edifício.
+- **Clique direito**: mover, atacar, récolte cristais ou definir um ponto de reunição.
+- **B**: alternar escavação do mineiro. **F**: alternar modo cerco da artilharia.
+- Use a barra inferior para colocar edifícios, recrutar, reiniciar ou mudar o idioma.
+- Clique no minimapa inferior direito para mover a câmera.
 
-## Unidades
+## Sistema de jogo
 
-- **Infantaria**: 50 recursos, rápida e barata.
-- **Tanque**: 150 recursos, mais lento, mas muito mais resistente.
-
-Os dois lados obtêm recursos lentamente. O lado vermelho é controlado por uma IA simples.
-
-## Objetivo
-
-Destrua a base vermelha para vencer. Se sua base azul for destruída, você perde.
+- Mapa de grama 96×96 com campos de cristais azuis, roxos e dourados.
+- Colheita e entrega de cristais, geradores, energia, construção e filas de produção.
+- EXP da equipe, desbloqueios de nível, ganhos por tempo, recompensas de combate e baliza XP central.
+- Infantaria, veículos, apoio, artilharia, torres, chefes neutros e buffs da equipe.
+- Destrua a base principal vermelha para vencer; perde se sua base azul for destruída.
 
 ## Verificações
 
 ```bash
-npm test
 npm run check
+npm test
 ```

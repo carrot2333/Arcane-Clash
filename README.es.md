@@ -2,39 +2,38 @@
 
 [Selección de idioma](README.md) · Español
 
-Un pequeño RTS de pixel art 2D que funciona por completo en el navegador. El juego ocupa toda la pantalla, con la barra de control debajo del campo de batalla.
+Un RTS de pixel art 2D que funciona en el navegador en Mac, Windows y Linux.
 
 ## Ejecutar
 
+Se requiere Node.js 20 o superior. No se necesitan dependencias.
+
 ```bash
-python3 -m http.server 8080
+npm start
 ```
 
-Abre `http://localhost:8080` en un navegador moderno. No se necesitan dependencias.
+Abre `http://127.0.0.1:8080` en un navegador moderno.
 
 ## Controles
 
-- **Clic izquierdo** en una unidad azul o **arrastra** un rectángulo para seleccionar.
-- **Clic derecho** en el suelo para mover las unidades seleccionadas.
-- **Clic derecho** en una unidad enemiga o la base roja para atacar.
-- Usa **Infantería** y **Tanque** en la barra inferior para reclutar.
-- Usa **Reiniciar** para una nueva partida.
-- Usa el menú **Idioma** para cambiar la interfaz.
+- **WASD / flechas** o **arrastrar con el botón central**: mover la cámara.
+- **Clic izquierdo / arrastrar**: seleccionar unidades azules o un edificio.
+- **Clic derecho**: mover, atacar, recolectar cristales o establecer un punto de reunión.
+- **B**: alternar excavación del minero. **F**: alternar modo sitio de artillería.
+- Usa la barra inferior para colocar edificios, reclutar, reiniciar o cambiar idioma.
+- Haz clic en el minimapa inferior derecho para mover la cámara.
 
-## Unidades
+## Sistema de juego
 
-- **Infantería**: 50 recursos, rápida y barata.
-- **Tanque**: 150 recursos, más lento pero mucho más resistente.
-
-Ambos bandos obtienen recursos lentamente. El bando rojo está controlado por una IA sencilla.
-
-## Objetivo
-
-Destruye la base roja para ganar. Si tu base azul es destruida, pierdes.
+- Mapa de hierba 96×96 con campos de cristales azules, violetas y dorados.
+- Recolección y entrega de cristales, generadores, energía, construcción y colas de producción.
+- EXP de equipo, desbloqueos de nivel, ingresos por tiempo, recompensas de combate y baliza XP central.
+- Infantería, vehículos, apoyo, artillería, torres, jefes neutrales y buffs de equipo.
+- Destruye la base principal roja para ganar; pierdes si tu base azul es destruida.
 
 ## Verificaciones
 
 ```bash
-npm test
 npm run check
+npm test
 ```

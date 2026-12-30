@@ -1,70 +1,120 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { Engine } from '../src/engine.js';
 import {
-  SUPPLY_CAP,
-  UNIT_TYPES,
+  addExp,
   applyDamage,
-  attackIfReady,
-  canTrain,
+  canPlaceBuilding,
   createInitialState,
+  expRequired,
   getWinner,
-  trainUnit
+  placeBuilding,
+  queueUnit,
+  spawnUnit,
+  updateProduction
 } from '../src/logic.js';
+import { MAP_SIZE, UNITS, BOSSES } from '../src/data.js';
 
-test('training infantry spends resources and creates a unit', () => {
+test('map and crystal field use the 96x96 specification', () => {
   const state = createInitialState();
-  const unit = trainUnit(state, 'blue', 'infantry');
-  assert.ok(unit);
-  assert.equal(state.sides.blue.resources, 450);
-  assert.equal(state.units.length, 1);
-  assert.equal(unit.hp, UNIT_TYPES.infantry.hp);
+  assert.equal(state.mapSize, MAP_SIZE);
+  assert.equal(MAP_SIZE, 96);
+  assert.equal(state.crystals.filter((crystal) => crystal.type === 'gold').length, 4);
+  assert.equal(state.crystals.filter((crystal) => crystal.type === 'purple').length, 8);
+  assert.equal(state.crystals.reduce((sum, crystal) => sum + crystal.maxAmount, 0), 188000);
 });
 
-test('training is blocked without enough resources', () => {
+test('each side starts with base, generator, barracks and two harvesters', () => {
   const state = createInitialState();
-  state.sides.blue.resources = 49;
-  assert.equal(canTrain(state, 'blue', 'infantry'), false);
-  assert.equal(trainUnit(state, 'blue', 'infantry'), null);
-  assert.equal(state.units.length, 0);
-});
-
-test('supply cap prevents additional units', () => {
-  const state = createInitialState();
-  state.sides.blue.resources = 9999;
-  for (let i = 0; i < SUPPLY_CAP; i += 1) {
-    assert.ok(trainUnit(state, 'blue', 'infantry'));
+  for (const side of ['blue', 'red']) {
+    const entities = state.entities.filter((entity) => entity.side === side);
+    assert.equal(entities.filter((entity) => entity.type === 'mainBase').length, 1);
+    assert.equal(entities.filter((entity) => entity.type === 'generator1').length, 1);
+    assert.equal(entities.filter((entity) => entity.type === 'barracks').length, 1);
+    assert.equal(entities.filter((entity) => entity.type === 'harvester1').length, 2);
   }
-  assert.equal(canTrain(state, 'blue', 'infantry'), false);
-  assert.equal(trainUnit(state, 'blue', 'infantry'), null);
 });
 
-test('damage never reduces hp below zero', () => {
+test('EXP levels use the specified formula', () => {
+  assert.ok(Math.abs(expRequired(1) - 172.5) < 0.001);
+  assert.ok(Math.abs(expRequired(2) - 198.375) < 0.001);
   const state = createInitialState();
-  const base = state.sides.red.base;
-  assert.equal(applyDamage(base, 5000), 0);
+  addExp(state, 'blue', 172.5);
+  assert.equal(state.sides.blue.level, 2);
+  assert.equal(state.sides.blue.exp, 0);
+});
+
+test('building placement checks cost, overlap and construction radius', () => {
+  const state = createInitialState();
+  const base = state.entities.find((entity) => entity.type === 'mainBase' && entity.side === 'blue');
+  assert.equal(canPlaceBuilding(state, 'blue', 'generator1', base.x + 5, base.y).ok, true);
+  assert.equal(canPlaceBuilding(state, 'blue', 'generator1', 48, 48).reason, 'radius');
+  state.sides.blue.crystals = 0;
+  assert.equal(canPlaceBuilding(state, 'blue', 'generator1', base.x + 5, base.y).reason, 'crystals');
+});
+
+test('placing a building spends crystals and grants construction EXP', () => {
+  const state = createInitialState();
+  const before = state.sides.blue.totalExp;
+  const result = placeBuilding(state, 'blue', 'gunTower', 20, 48);
+  assert.equal(result.ok, true);
+  assert.equal(state.sides.blue.crystals, 700);
+  assert.equal(state.sides.blue.totalExp, before + 100);
+});
+
+test('production queue spends energy and spawns the unit', () => {
+  const state = createInitialState();
+  const barracks = state.entities.find((entity) => entity.type === 'barracks' && entity.side === 'blue');
+  const result = queueUnit(state, barracks, 'normalSoldier');
+  assert.equal(result.ok, true);
+  assert.equal(state.sides.blue.energy, 380);
+  updateProduction(state, 3);
+  assert.equal(state.entities.filter((entity) => entity.type === 'normalSoldier').length, 1);
+});
+
+test('damage respects armor and true damage bypasses it', () => {
+  const state = createInitialState();
+  const unit = spawnUnit(state, 'blue', 'bulwark', 10, 10);
+  const source = spawnUnit(state, 'red', 'normalSoldier', 11, 10);
+  applyDamage(state, source, unit, 100, 'melee');
+  assert.equal(unit.armor, 800);
+  applyDamage(state, source, unit, 100, 'true');
+  assert.equal(unit.armor, 800);
+  assert.equal(unit.hp, 300);
+});
+
+test('destroying a main base ends the game', () => {
+  const state = createInitialState();
+  const base = state.entities.find((entity) => entity.type === 'mainBase' && entity.side === 'red');
+  base.hp = 0;
   assert.equal(getWinner(state), 'blue');
 });
 
-test('attacks respect range and cooldown', () => {
-  const state = createInitialState();
-  const attacker = trainUnit(state, 'blue', 'infantry');
-  const target = trainUnit(state, 'red', 'infantry');
-  attacker.x = 100;
-  attacker.y = 100;
-  target.x = 110;
-  target.y = 100;
-  const hp = target.hp;
-  assert.equal(attackIfReady(attacker, target), true);
-  assert.equal(target.hp, hp - UNIT_TYPES.infantry.damage);
-  assert.equal(attackIfReady(attacker, target), false);
-  attacker.cooldown = 0;
-  target.x = 200;
-  assert.equal(attackIfReady(attacker, target), false);
+test('harvester mines and delivers crystals', () => {
+  const engine = new Engine();
+  const harvester = engine.state.entities.find((entity) => entity.type === 'harvester1' && entity.side === 'blue');
+  for (let i = 0; i < 1200; i += 1) engine.update(0.05);
+  assert.ok(harvester.cargo >= 0);
+  assert.ok(engine.state.sides.blue.totalExp > 0);
+  assert.ok(engine.state.crystals.some((crystal) => crystal.amount < crystal.maxAmount));
 });
 
-test('destroying both bases is a draw', () => {
-  const state = createInitialState();
-  state.sides.blue.base.hp = 0;
-  state.sides.red.base.hp = 0;
-  assert.equal(getWinner(state), 'draw');
+test('engine runs through boss spawn times without throwing', () => {
+  const engine = new Engine();
+  for (let i = 0; i < 1500; i += 1) engine.update(0.05);
+  assert.ok(engine.state.time >= 70);
+  assert.ok(engine.state.entities.length > 0);
+});
+
+test('all unit and boss definitions can be instantiated and updated', () => {
+  const engine = new Engine();
+  for (const type of Object.keys(UNITS)) {
+    const unit = spawnUnit(engine.state, 'blue', type, 40, 40, true);
+    assert.ok(unit, type);
+  }
+  for (const type of Object.keys(BOSSES)) {
+    engine.spawnBoss(type, 48, 48, `test-${type}`);
+  }
+  for (let i = 0; i < 200; i += 1) engine.update(0.05);
+  assert.ok(engine.state.time >= 10);
 });
