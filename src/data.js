@@ -18,7 +18,7 @@ export const CRYSTAL_TYPES = {
 
 export const BUILDINGS = {
   mainBase: {
-    name: '主基地', cost: 0, size: 5, hp: 10000, unlock: 1, radius: 14,
+    name: '主基地', cost: 0, size: 5, hp: 10000, unlock: 1, radius: 14, queue: 5,
     dropoff: true, train: ['harvester1', 'harvester2', 'harvester3'],
     defense: { range: 10, damage: 35, cooldown: 0.7, type: 'bullet' }, detection: 12
   },
