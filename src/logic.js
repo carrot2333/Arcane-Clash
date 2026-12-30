@@ -39,6 +39,7 @@ export function createInitialState() {
     effects: [],
     projectiles: [],
     bossRespawns: [],
+    delayed: [],
     winner: null,
     bossFlags: {},
     aiTimer: 0
@@ -46,6 +47,7 @@ export function createInitialState() {
 }
 
 export function getDef(entity) {
+  if (!entity) return undefined;
   if (entity.kind === 'building') return BUILDINGS[entity.type];
   if (entity.kind === 'boss') return BOSSES[entity.type];
   return UNITS[entity.type];
@@ -65,7 +67,7 @@ export function crystalCenter(crystal) {
 
 export function radiusOf(entity) {
   const def = getDef(entity);
-  return def?.radius ?? entity.radius ?? 0.5;
+  return def?.radius ?? entity.radius ?? (def?.size ? def.size / 2 : 0.5);
 }
 
 export function getWinner(state) {
@@ -83,6 +85,7 @@ export function canPlaceBuilding(state, side, type, x, y) {
   const def = BUILDINGS[type];
   if (!def || !BUILDABLE.includes(type)) return { ok: false, reason: 'invalid' };
   const owner = state.sides[side];
+  if (!owner) return { ok: false, reason: 'invalid' };
   if (owner.level < def.unlock) return { ok: false, reason: 'level' };
   if (owner.crystals < def.cost) return { ok: false, reason: 'crystals' };
   const half = def.size / 2;
@@ -124,7 +127,7 @@ export function placeBuilding(state, side, type, x, y) {
   const entity = {
     id: state.nextId++, kind: 'building', type, side, x, y, w: def.size, h: def.size,
     hp: def.hp, maxHp: def.hp, armor: 0, maxArmor: 0, radius: def.size / 2,
-    cooldown: 0, queue: [], rally: null
+    cooldown: 0, queue: [], rally: null, statuses: {}, age: 0
   };
   state.entities.push(entity);
   addExp(state, side, def.buildExp ?? 0);
@@ -138,8 +141,9 @@ export function spawnUnit(state, side, type, x, y, summoned = false) {
     id: state.nextId++, kind: 'unit', type, side, x, y, hp: def.hp, maxHp: def.hp,
     armor: def.armor ?? 0, maxArmor: (def.armor ?? 0) * (def.armorLayers ?? 1),
     armorLayers: def.armorLayers ?? 1, cooldown: 0, order: null, state: 'idle',
-    cargo: 0, targetCluster: null, burrowed: false, statuses: {}, summoned,
-    age: 0, shots: 0,
+    cargo: 0, targetCluster: null, burrowed: false, revealed: false, statuses: {}, summoned,
+    age: 0, shots: 0, mode: type === 'artillery' ? 'move' : undefined,
+    modeSwitch: 0, modePending: null, burrowCooldownUntil: 0,
     abilityTimer: def.charge?.cooldown ?? def.taunt?.cooldown ?? def.pulse?.cooldown ?? def.cooldown ?? 0,
     halfSummoned: false
   };
@@ -158,31 +162,47 @@ export function queueUnit(state, building, type) {
   if (owner[resource] < unit.cost) return { ok: false, reason: resource };
   owner[resource] -= unit.cost;
   building.queue.push({ type, remaining: unit.trainTime, total: unit.trainTime });
-  if (resource === 'energy') addExp(state, building.side, Math.floor(unit.cost * 0.1));
+  if (resource === 'energy') addExp(state, building.side, unit.cost * 0.1);
   return { ok: true };
 }
 
 export function updateProduction(state, dt) {
   for (const building of state.entities) {
     if (building.kind !== 'building' || building.hp <= 0 || building.queue.length === 0) continue;
-    building.queue[0].remaining -= dt;
-    while (building.queue.length > 0 && building.queue[0].remaining <= 0) {
-      const item = building.queue.shift();
-      const rally = building.rally ?? { x: building.x + (building.side === 'blue' ? 3 : -3), y: building.y };
-      spawnUnit(state, building.side, item.type, rally.x, rally.y);
+    const buildingDef = BUILDINGS[building.type];
+    const offset = buildingDef.size / 2 + 0.6;
+    let available = dt;
+    while (building.queue.length > 0) {
+      const item = building.queue[0];
+      if (item.remaining > available) {
+        item.remaining -= available;
+        break;
+      }
+      available -= item.remaining;
+      building.queue.shift();
+      const unit = spawnUnit(state, building.side, item.type, building.x + (building.side === 'blue' ? offset : -offset), building.y);
+      if (building.rally && unit) unit.order = { type: 'move', x: building.rally.x, y: building.rally.y };
+      if (available <= 0) break;
     }
   }
 }
 
 export function applyDamage(state, source, target, amount, type = 'melee', options = {}) {
-  if (!isAlive(target) || amount <= 0) return { dealt: 0, killed: false };
+  if (!isAlive(target) || amount <= 0) return { dealt: 0, killed: false, armorBroken: false };
   const def = getDef(target);
-  if (target.burrowed && type !== 'explosive' && type !== 'true') return { dealt: 0, killed: false };
+  const category = options.category ?? type;
+  if (target.burrowed && !target.revealed && category !== 'explosive') {
+    return { dealt: 0, killed: false, armorBroken: false };
+  }
   let damage = amount;
-  if (type !== 'true') {
-    const resist = def?.resist?.[type] ?? 0;
+  if (target.burrowed && !target.revealed && category === 'explosive') damage *= 0.55;
+  if (category !== 'true') {
+    const resist = def?.resist?.[category] ?? 0;
     damage *= 1 - resist;
     if ((target.statuses?.armorBreakUntil ?? 0) > state.time) damage *= 1.3;
+  }
+  if ((target.statuses?.damageReductionUntil ?? 0) > state.time) {
+    damage *= 1 - (target.statuses.damageReduction ?? 0);
   }
   if (target.statuses?.shield > 0) {
     const absorbed = Math.min(target.statuses.shield, damage);
@@ -190,32 +210,42 @@ export function applyDamage(state, source, target, amount, type = 'melee', optio
     damage -= absorbed;
   }
   let remaining = damage;
-  if (target.armor > 0 && type !== 'true') {
-    const layers = target.armorLayers ?? 1;
-    if (layers > 1 && remaining >= target.armor) {
-      target.armor = 0;
-      target.armorLayers = layers - 1;
-      if (target.armorLayers > 0) target.armor = def.armor;
-      remaining = 0;
-    } else {
-      const absorbed = Math.min(target.armor, remaining);
-      target.armor -= absorbed;
-      remaining -= absorbed;
+  let armorBroken = false;
+  if (target.armor > 0 && category !== 'true') {
+    const armorClass = def?.armorClass ?? 'one';
+    const armorApplies = armorClass !== 'two' || category === 'bullet';
+    if (armorApplies) {
+      const layers = target.armorLayers ?? 1;
+      if (remaining >= target.armor) {
+        const brokenArmor = target.armor;
+        target.armor = 0;
+        target.armorLayers = Math.max(0, layers - 1);
+        armorBroken = true;
+        if (layers > 1) {
+          if (target.armorLayers > 0) target.armor = def.armor;
+          remaining = 0;
+        } else {
+          remaining -= brokenArmor;
+        }
+      } else {
+        target.armor -= remaining;
+        remaining = 0;
+      }
     }
   }
   target.hp = Math.max(0, target.hp - remaining);
-  return { dealt: damage, killed: target.hp <= 0 };
+  return { dealt: damage, killed: target.hp <= 0, armorBroken };
 }
 
-export function nearestEnemy(state, entity, range = Infinity, includeBuildings = true) {
+export function nearestEnemy(state, entity, range = Infinity, includeBuildings = true, options = {}) {
   let best = null;
   let bestDistance = range;
+  const attackerDef = getDef(entity);
+  const canHitBurrowed = options.includeBurrowed || attackerDef?.attackType === 'explosive' || attackerDef?.defense?.type === 'explosive';
   for (const candidate of state.entities) {
     if (candidate.id === entity.id || candidate.hp <= 0 || candidate.side === entity.side) continue;
     if (entity.side === 'neutral' && candidate.side === 'neutral') continue;
     if (!includeBuildings && candidate.kind === 'building') continue;
-    const attackerDef = getDef(entity);
-    const canHitBurrowed = attackerDef?.attackType === 'explosive' || attackerDef?.defense?.type === 'explosive';
     if (candidate.burrowed && !candidate.revealed && !canHitBurrowed) continue;
     const d = distance(entity, candidate);
     if (d < bestDistance) {

@@ -93,13 +93,13 @@ export const UNITS = {
     unlock: 15, trainTime: 7, capacity: 500, radius: 0.7, harvester: true, bounty: 0
   },
   lightSoldier: {
-    name: '輕甲士兵', cost: 500, hp: 180, armor: 250, speed: 1.6, range: 0.7,
-    damage: 18, cooldown: 0.8, attackType: 'melee', armorType: 'light', radius: 0.35,
+    name: '輕甲士兵', cost: 500, hp: 180, armor: 250, speed: 1.6, range: 0,
+    damage: 0, cooldown: 1, attackType: 'none', armorType: 'light', radius: 0.35,
     summon: true, bounty: 0
   },
   heavySoldier: {
-    name: '重甲士兵', cost: 750, hp: 180, armor: 500, speed: 1.2, range: 0.7,
-    damage: 22, cooldown: 1, attackType: 'melee', armorType: 'iron', radius: 0.4,
+    name: '重甲士兵', cost: 750, hp: 180, armor: 500, speed: 1.2, range: 0,
+    damage: 0, cooldown: 1, attackType: 'none', armorType: 'iron', radius: 0.4,
     summon: true, bounty: 0
   },
   normalSoldier: {
@@ -157,7 +157,7 @@ export const UNITS = {
     cooldown: 2, attackType: 'melee', armorType: 'giant', radius: 0.9,
     building: 'factory', unlock: 20, trainTime: 18, warmup: 4,
     resist: { bullet: 0.55, spore: 0.6, melee: 0.35, explosive: 0.3 },
-    immune: ['slow', 'stun', 'interrupt'], bounty: 630
+    immune: ['freeze', 'stun', 'interrupt'], bounty: 630
   },
   miner: {
     name: '礦工', cost: 850, hp: 350, armor: 150, speed: 0.95, range: 0.8,
@@ -218,14 +218,14 @@ export const BOSSES = {
   frostGiant: {
     name: '霜凍巨像', hp: 7000, speed: 0.75, range: 6, damage: 45, cooldown: 4,
     attackType: 'spell', armorType: 'giant', radius: 1.3, bountyExp: 1500,
-    crystals: 650, energy: 600, resist: { bullet: 0.2 }, immune: ['slow', 'stun'],
+    crystals: 650, energy: 600, resist: { bullet: 0.2 }, immune: ['freeze', 'stun'],
     summon: 'frostling', deathShells: 5
   },
   warMech: {
     name: '終局戰爭機甲', hp: 15000, speed: 0.6, range: 12, damage: 45, cooldown: 1.2,
     attackType: 'bullet', armorType: 'giant', radius: 1.5, bountyExp: 2500,
     crystals: 1500, energy: 1200, resist: { explosive: 0.3, melee: 0.4 },
-    immune: ['slow', 'stun', 'interrupt'], phases: true
+    immune: ['freeze', 'stun', 'interrupt'], phases: true
   }
 };
 

@@ -332,7 +332,9 @@ export class Game {
   drawUnit(entity) {
     const def = getDef(entity);
     const isBoss = entity.kind === 'boss';
-    const color = entity.side === 'blue' ? '#4dabf7' : entity.side === 'red' ? '#ff6b6b' : entity.type === 'frostling' ? '#a5d8ff' : '#ffd166';
+    const color = entity.type === 'warMech'
+      ? entity.phase === 1 ? '#adb5bd' : entity.phase === 2 ? '#ff6b6b' : '#69db7c'
+      : entity.side === 'blue' ? '#4dabf7' : entity.side === 'red' ? '#ff6b6b' : entity.type === 'frostling' ? '#a5d8ff' : '#ffd166';
     const dark = entity.side === 'blue' ? '#1864ab' : entity.side === 'red' ? '#c92a2a' : '#9c6644';
     const r = Math.max(0.22, def.radius ?? 0.35);
     const alpha = entity.burrowed && !entity.revealed ? 0.35 : 1;
@@ -378,12 +380,15 @@ export class Game {
         this.ctx.strokeStyle = effect.color ?? '#ffd166';
         this.ctx.lineWidth = 2;
         const radius = (effect.radius ?? 1) * TILE * (effect.type === 'explosion' ? 1.2 - alpha * 0.2 : 1);
-        this.ctx.strokeRect(
-          Math.round((effect.x - this.camera.x) * TILE - radius),
-          Math.round((effect.y - this.camera.y) * TILE - radius),
-          Math.round(radius * 2),
-          Math.round(radius * 2)
+        this.ctx.beginPath();
+        this.ctx.arc(
+          (effect.x - this.camera.x) * TILE,
+          (effect.y - this.camera.y) * TILE,
+          radius,
+          0,
+          Math.PI * 2
         );
+        this.ctx.stroke();
       } else if (effect.type === 'text') {
         this.ctx.fillStyle = effect.color ?? '#fff';
         this.ctx.font = '10px monospace';
