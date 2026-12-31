@@ -1,6 +1,7 @@
 import { Engine } from './engine.js';
 import { BUILDABLE, BUILDINGS, CRYSTAL_TYPES, MAP_SIZE, TILE, UNITS } from './data.js';
 import { canPlaceBuilding, crystalCenter, distance, getDef } from './logic.js';
+import { drawBuildingSprite, drawCrystalSprite, drawUnitSprite } from './sprites.js';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
@@ -22,6 +23,8 @@ export class Game {
     this.selected = new Set();
     this.drag = null;
     this.cameraDrag = null;
+    this.canvas.classList?.remove('dragging');
+    this.mouseWorld = null;
     this.buildType = null;
     this.notice = '';
     const base = this.engine.state.entities.find((entity) => entity.type === 'mainBase' && entity.side === 'blue');
@@ -107,7 +110,11 @@ export class Game {
       const point = this.screenToWorld(event);
       if (event.button === 1) {
         event.preventDefault();
-        this.cameraDrag = { x: event.clientX, y: event.clientY, cameraX: this.camera.x, cameraY: this.camera.y };
+        this.cameraDrag = {
+          x: event.clientX, y: event.clientY, cameraX: this.camera.x, cameraY: this.camera.y,
+          start: point, additive: false, moved: false, selectBox: false
+        };
+        this.canvas.classList?.add('dragging');
         return;
       }
       if (this.handleMinimapClick(event)) return;
@@ -116,7 +123,14 @@ export class Game {
           this.placeAt(point);
           return;
         }
-        this.drag = { start: point, current: point, additive: event.shiftKey };
+        event.preventDefault();
+        this.cameraDrag = {
+          x: event.clientX, y: event.clientY, cameraX: this.camera.x, cameraY: this.camera.y,
+          start: point, additive: event.shiftKey, moved: false, selectBox: event.shiftKey
+        };
+        this.canvas.classList?.add('dragging');
+        if (event.shiftKey) this.drag = { start: point, current: point, additive: true };
+        return;
       }
       if (event.button === 2) {
         event.preventDefault();
@@ -127,28 +141,43 @@ export class Game {
       }
     });
     this.canvas.addEventListener('mousemove', (event) => {
-      if (this.cameraDrag) {
-        const rect = this.canvas.getBoundingClientRect();
-        const scaleX = this.canvas.width / rect.width / TILE;
-        const scaleY = this.canvas.height / rect.height / TILE;
-        this.camera.x = this.cameraDrag.cameraX - (event.clientX - this.cameraDrag.x) * scaleX;
-        this.camera.y = this.cameraDrag.cameraY - (event.clientY - this.cameraDrag.y) * scaleY;
-        this.clampCamera();
+      const drag = this.cameraDrag;
+      if (drag) {
+        if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) > 3) drag.moved = true;
+        if (drag.selectBox) {
+          if (this.drag) this.drag.current = this.screenToWorld(event);
+        } else if (drag.moved) {
+          const rect = this.canvas.getBoundingClientRect();
+          const scaleX = this.canvas.width / rect.width / TILE;
+          const scaleY = this.canvas.height / rect.height / TILE;
+          this.camera.x = drag.cameraX - (event.clientX - drag.x) * scaleX;
+          this.camera.y = drag.cameraY - (event.clientY - drag.y) * scaleY;
+          this.clampCamera();
+        }
+      } else if (this.drag) {
+        this.drag.current = this.screenToWorld(event);
       }
-      if (this.drag) this.drag.current = this.screenToWorld(event);
       this.mouseWorld = this.screenToWorld(event);
     });
     window.addEventListener('mouseup', (event) => {
-      if (event.button === 1) this.cameraDrag = null;
-      if (event.button !== 0 || !this.drag) return;
-      const { start, current, additive } = this.drag;
-      this.drag = null;
-      if (distance(start, current) < 0.3) this.selectAt(start, additive);
-      else this.selectBox(start, current, additive);
+      if (event.button !== 0 && event.button !== 1) return;
+      const drag = this.cameraDrag;
+      this.cameraDrag = null;
+      this.canvas.classList?.remove('dragging');
+      if (event.button === 1 || !drag) return;
+      if (drag.selectBox && this.drag) {
+        const selection = this.drag;
+        this.drag = null;
+        const current = this.screenToWorld(event);
+        if (distance(selection.start, current) < 0.3) this.selectAt(selection.start, true);
+        else this.selectBox(selection.start, current, true);
+      } else if (!drag.moved) {
+        this.selectAt(drag.start, drag.additive);
+      }
     });
     this.canvas.addEventListener('contextmenu', (event) => event.preventDefault());
     window.addEventListener('keydown', (event) => {
-      if (['SELECT', 'INPUT', 'TEXTAREA'].includes(event.target.tagName)) return;
+      if (['SELECT', 'INPUT', 'TEXTAREA', 'BUTTON'].includes(event.target.tagName)) return;
       this.keys.add(event.code);
       if (event.code === 'Escape') {
         this.buildType = null;
@@ -263,6 +292,48 @@ export class Game {
     this.ctx.fillRect(Math.round((x - this.camera.x) * TILE), Math.round((y - this.camera.y) * TILE), Math.ceil(w * TILE), Math.ceil(h * TILE));
   }
 
+  worldPolygon(points, color) {
+    if (!points.length) return;
+    if (typeof this.ctx.beginPath !== 'function' || typeof this.ctx.moveTo !== 'function' || typeof this.ctx.lineTo !== 'function' || typeof this.ctx.closePath !== 'function' || typeof this.ctx.fill !== 'function') {
+      const xs = points.map((point) => point[0]);
+      const ys = points.map((point) => point[1]);
+      const left = Math.min(...xs);
+      const top = Math.min(...ys);
+      this.worldRect(left, top, Math.max(...xs) - left, Math.max(...ys) - top, color);
+      return;
+    }
+    this.ctx.fillStyle = color;
+    this.ctx.beginPath();
+    this.ctx.moveTo((points[0][0] - this.camera.x) * TILE, (points[0][1] - this.camera.y) * TILE);
+    for (const point of points.slice(1)) this.ctx.lineTo((point[0] - this.camera.x) * TILE, (point[1] - this.camera.y) * TILE);
+    this.ctx.closePath();
+    this.ctx.fill();
+  }
+
+  worldCircle(x, y, radius, color) {
+    if (typeof this.ctx.beginPath !== 'function' || typeof this.ctx.arc !== 'function' || typeof this.ctx.fill !== 'function') {
+      this.worldRect(x - radius, y - radius, radius * 2, radius * 2, color);
+      return;
+    }
+    this.ctx.fillStyle = color;
+    this.ctx.beginPath();
+    this.ctx.arc((x - this.camera.x) * TILE, (y - this.camera.y) * TILE, radius * TILE, 0, Math.PI * 2);
+    this.ctx.fill();
+  }
+
+  worldLine(x1, y1, x2, y2, color, width = 0.07) {
+    if (typeof this.ctx.beginPath !== 'function' || typeof this.ctx.moveTo !== 'function' || typeof this.ctx.lineTo !== 'function' || typeof this.ctx.stroke !== 'function') {
+      this.worldRect(Math.min(x1, x2), Math.min(y1, y2), Math.max(0.05, Math.abs(x2 - x1)), Math.max(0.05, Math.abs(y2 - y1)), color);
+      return;
+    }
+    this.ctx.strokeStyle = color;
+    this.ctx.lineWidth = Math.max(1, width * TILE);
+    this.ctx.beginPath();
+    this.ctx.moveTo((x1 - this.camera.x) * TILE, (y1 - this.camera.y) * TILE);
+    this.ctx.lineTo((x2 - this.camera.x) * TILE, (y2 - this.camera.y) * TILE);
+    this.ctx.stroke();
+  }
+
   drawGrass() {
     const startX = Math.floor(this.camera.x);
     const startY = Math.floor(this.camera.y);
@@ -282,11 +353,7 @@ export class Game {
     for (const crystal of this.engine.state.crystals) {
       if (crystal.amount <= 0) continue;
       if (crystal.x + crystal.w < this.camera.x || crystal.x > this.camera.x + this.viewWidth() || crystal.y + crystal.h < this.camera.y || crystal.y > this.camera.y + this.viewHeight()) continue;
-      const def = CRYSTAL_TYPES[crystal.type];
-      this.worldRect(crystal.x - 0.08, crystal.y - 0.08, crystal.w + 0.16, crystal.h + 0.16, def.dark);
-      this.worldRect(crystal.x, crystal.y, crystal.w, crystal.h, def.color);
-      this.worldRect(crystal.x + 0.25, crystal.y + 0.2, Math.max(0.25, crystal.w - 0.5), 0.25, def.light);
-      if (crystal.type === 'gold') this.worldRect(crystal.x + crystal.w * 0.45, crystal.y, 0.25, crystal.h, def.light);
+      drawCrystalSprite(this, crystal, CRYSTAL_TYPES[crystal.type]);
     }
   }
 
@@ -302,27 +369,8 @@ export class Game {
 
   drawBuilding(entity) {
     const def = getDef(entity);
-    const colors = entity.side === 'blue' ? { main: '#4dabf7', dark: '#1864ab', light: '#a5d8ff' } : entity.side === 'red' ? { main: '#ff6b6b', dark: '#c92a2a', light: '#ffc9c9' } : { main: '#ffd166', dark: '#9c6644', light: '#fff3bf' };
+    drawBuildingSprite(this, entity, def);
     const half = def.size / 2;
-    this.worldRect(entity.x - half - 0.12, entity.y - half - 0.12, def.size + 0.24, def.size + 0.24, '#0b0e14');
-    this.worldRect(entity.x - half, entity.y - half, def.size, def.size, colors.dark);
-    this.worldRect(entity.x - half + 0.35, entity.y - half + 0.35, def.size - 0.7, def.size - 0.7, colors.main);
-    if (entity.type === 'mainBase') {
-      this.worldRect(entity.x - 1.5, entity.y - 1.5, 3, 3, colors.light);
-      this.worldRect(entity.x - 0.6, entity.y - 0.6, 1.2, 1.2, colors.dark);
-      for (let i = -2; i <= 2; i += 1) {
-        this.worldRect(entity.x + i - 0.2, entity.y - half - 0.45, 0.4, 0.45, colors.light);
-      }
-    } else if (def.category === 'generator') {
-      this.worldRect(entity.x - 0.45, entity.y - 0.45, 0.9, 0.9, '#fff3bf');
-      this.worldRect(entity.x - 0.2, entity.y - 0.2, 0.4, 0.4, '#ffd166');
-    } else if (def.category === 'tower' || entity.type === 'outpost') {
-      this.worldRect(entity.x - 0.25, entity.y - 0.25, 0.5, 0.5, colors.light);
-      this.worldRect(entity.x - 0.1, entity.y - half - 0.6, 0.2, 0.6, colors.dark);
-    } else {
-      this.worldRect(entity.x - 0.7, entity.y - 0.7, 1.4, 1.4, colors.light);
-      this.worldRect(entity.x - 0.35, entity.y - 0.35, 0.7, 0.7, colors.dark);
-    }
     if (entity.queue?.length) {
       this.worldRect(entity.x - half, entity.y + half + 0.2, def.size * (1 - entity.queue[0].remaining / entity.queue[0].total), 0.18, '#ffd166');
     }
@@ -332,34 +380,8 @@ export class Game {
   drawUnit(entity) {
     const def = getDef(entity);
     const isBoss = entity.kind === 'boss';
-    const color = entity.type === 'warMech'
-      ? entity.phase === 1 ? '#adb5bd' : entity.phase === 2 ? '#ff6b6b' : '#69db7c'
-      : entity.side === 'blue' ? '#4dabf7' : entity.side === 'red' ? '#ff6b6b' : entity.type === 'frostling' ? '#a5d8ff' : '#ffd166';
-    const dark = entity.side === 'blue' ? '#1864ab' : entity.side === 'red' ? '#c92a2a' : '#9c6644';
+    drawUnitSprite(this, entity, def);
     const r = Math.max(0.22, def.radius ?? 0.35);
-    const alpha = entity.burrowed && !entity.revealed ? 0.35 : 1;
-    this.ctx.globalAlpha = alpha;
-    if (entity.type.startsWith('harvester')) {
-      this.worldRect(entity.x - r - 0.15, entity.y - r, r * 2 + 0.3, r * 2, '#0b0e14');
-      this.worldRect(entity.x - r, entity.y - r + 0.1, r * 2, r * 2 - 0.2, color);
-      this.worldRect(entity.x - r * 0.6, entity.y - r * 0.6, r * 1.2, r * 0.7, entity.cargo > 0 ? '#ffd166' : dark);
-    } else if (def.structure) {
-      this.worldRect(entity.x - r, entity.y - r, r * 2, r * 2, '#a5d8ff');
-      this.worldRect(entity.x - r * 0.5, entity.y - r, r, r * 2, '#e7f5ff');
-    } else {
-      this.worldRect(entity.x - r - 0.08, entity.y - r - 0.08, r * 2 + 0.16, r * 2 + 0.16, '#0b0e14');
-      this.worldRect(entity.x - r, entity.y - r, r * 2, r * 2, dark);
-      this.worldRect(entity.x - r * 0.65, entity.y - r * 0.65, r * 1.3, r * 1.3, color);
-      if (entity.type === 'combatAngel') {
-        this.worldRect(entity.x - r * 1.8, entity.y - r * 0.4, r * 0.8, r * 0.8, '#fff3bf');
-        this.worldRect(entity.x + r, entity.y - r * 0.4, r * 0.8, r * 0.8, '#fff3bf');
-      }
-      if (isBoss) {
-        this.worldRect(entity.x - r * 0.8, entity.y - r * 1.5, r * 0.45, r * 0.6, color);
-        this.worldRect(entity.x + r * 0.35, entity.y - r * 1.5, r * 0.45, r * 0.6, color);
-      }
-    }
-    this.ctx.globalAlpha = 1;
     if (this.selected.has(entity.id)) {
       this.ctx.strokeStyle = '#fff';
       this.ctx.lineWidth = 1;
@@ -419,14 +441,36 @@ export class Game {
     const scale = map.size / MAP_SIZE;
     for (const crystal of this.engine.state.crystals) {
       if (crystal.amount <= 0) continue;
+      const x = map.x + crystal.x * scale;
+      const y = map.y + crystal.y * scale;
+      const w = Math.max(2, crystal.w * scale);
+      const h = Math.max(2, crystal.h * scale);
       ctx.fillStyle = CRYSTAL_TYPES[crystal.type].color;
-      ctx.fillRect(map.x + crystal.x * scale, map.y + crystal.y * scale, Math.max(1, crystal.w * scale), Math.max(1, crystal.h * scale));
+      if (typeof ctx.beginPath === 'function' && typeof ctx.moveTo === 'function' && typeof ctx.lineTo === 'function' && typeof ctx.closePath === 'function' && typeof ctx.fill === 'function') {
+        ctx.beginPath();
+        ctx.moveTo(x + w / 2, y);
+        ctx.lineTo(x + w, y + h / 2);
+        ctx.lineTo(x + w / 2, y + h);
+        ctx.lineTo(x, y + h / 2);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        ctx.fillRect(x, y, w, h);
+      }
     }
     for (const entity of this.engine.state.entities) {
       if (entity.hp <= 0) continue;
       ctx.fillStyle = entity.side === 'blue' ? '#4dabf7' : entity.side === 'red' ? '#ff6b6b' : '#ffd166';
       const size = entity.kind === 'building' || entity.kind === 'boss' ? 3 : 2;
-      ctx.fillRect(map.x + entity.x * scale - size / 2, map.y + entity.y * scale - size / 2, size, size);
+      const x = map.x + entity.x * scale;
+      const y = map.y + entity.y * scale;
+      if (entity.kind !== 'building' && typeof ctx.arc === 'function' && typeof ctx.fill === 'function') {
+        ctx.beginPath();
+        ctx.arc(x, y, size / 2, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillRect(x - size / 2, y - size / 2, size, size);
+      }
     }
     ctx.strokeStyle = '#fff';
     ctx.lineWidth = 1;
@@ -436,10 +480,10 @@ export class Game {
   render() {
     this.drawGrass();
     this.drawCrystals();
-    for (const entity of this.engine.state.entities) {
-      if (entity.kind === 'building') this.drawBuilding(entity);
-      else this.drawUnit(entity);
-    }
+    const buildings = this.engine.state.entities.filter((entity) => entity.kind === 'building');
+    const units = this.engine.state.entities.filter((entity) => entity.kind !== 'building').sort((a, b) => a.y - b.y);
+    for (const entity of buildings) this.drawBuilding(entity);
+    for (const entity of units) this.drawUnit(entity);
     this.drawEffects();
     this.drawPlacement();
     this.drawMinimap();

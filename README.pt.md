@@ -31,8 +31,8 @@ Abra `http://127.0.0.1:8080` em um navegador moderno.
 
 ## Controles
 
-- **WASD / setas** ou **arrastar com o botão do meio**: mover a câmera.
-- **Clique esquerdo / arrastar**: selecionar unidades azuis ou um edifício.
+- **WASD / setas** ou **arrastar com o botão esquerdo**: mover a câmera.
+- **Clique esquerdo**: selecionar unidades azuis ou um edifício. **Shift + arrastar com o botão esquerdo**: seleção por área.
 - **Clique direito**: mover, atacar, récolte cristais ou definir um ponto de reunição.
 - **B**: alternar escavação do mineiro. **F**: alternar modo cerco da artilharia.
 - Use a barra inferior para colocar edifícios, recrutar, reiniciar ou mudar o idioma.

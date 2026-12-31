@@ -31,8 +31,8 @@ Ouvrez `http://127.0.0.1:8080` dans un navigateur moderne.
 
 ## Commandes
 
-- **WASD / flèches** ou **glisser avec le bouton du milieu** : déplacer la caméra.
-- **Clic gauche / glisser** : sélectionner les unités bleues ou un bâtiment.
+- **WASD / flèches** ou **glisser avec le bouton gauche** : déplacer la caméra.
+- **Clic gauche** : sélectionner les unités bleues ou un bâtiment. **Maj + glisser au gauche** : sélection par zone.
 - **Clic droit** : déplacer, attaquer, récolter un cristal ou définir un point de rassemblement.
 - **B** : basculer le terrage du mineur. **F** : basculer le mode siège de l'artillerie.
 - Utilisez la barre inférieure pour placer des bâtiments, recruter, recommencer ou changer de langue.

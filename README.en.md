@@ -31,8 +31,8 @@ Open `http://127.0.0.1:8080` in a modern browser.
 
 ## Controls
 
-- **WASD / arrow keys** or **middle-mouse drag**: move the camera.
-- **Left-click / drag**: select blue units or a building.
+- **WASD / arrow keys** or **left-mouse drag**: move the camera.
+- **Left-click**: select blue units or a building. **Shift + left-drag**: box-select units.
 - **Right-click**: move, attack, harvest a crystal cluster, or set a rally point.
 - **B**: toggle miner burrow. **F**: toggle artillery siege mode.
 - Use the bottom bar to place buildings, train units, restart, or change language.

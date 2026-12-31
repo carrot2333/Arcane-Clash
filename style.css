@@ -32,17 +32,21 @@ body {
   display: block;
   width: 100%;
   height: 100%;
-  cursor: crosshair;
+  cursor: grab;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
+}
+
+#game.dragging {
+  cursor: grabbing;
 }
 
 #control-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 12px;
-  padding: 7px 10px;
+  gap: 7px 12px;
+  padding: 8px 10px;
   color: #e8e8e8;
   background: #202838;
   border-top: 4px solid #0b0e14;
@@ -55,12 +59,68 @@ body {
   gap: 7px;
 }
 
-.status-group {
+.primary-status {
+  flex: 1 1 100%;
   flex-wrap: wrap;
 }
 
+.secondary-status {
+  flex: 1 1 320px;
+}
+
 .command-group {
-  margin-left: auto;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.option-group {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.option-label {
+  color: #a5d8ff;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.option-grid {
+  display: flex;
+  gap: 4px;
+  max-width: min(620px, 72vw);
+  overflow-x: auto;
+  padding: 2px;
+}
+
+.resource-readout {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 48px;
+  color: #f1f3f5;
+  font-weight: bold;
+}
+
+.resource-icon {
+  display: inline-block;
+  flex: 0 0 14px;
+  width: 14px;
+  height: 14px;
+  image-rendering: pixelated;
+}
+
+.crystal-icon {
+  background: linear-gradient(135deg, #e7f5ff 0 22%, #4dabf7 23% 58%, #1864ab 59% 100%);
+  clip-path: polygon(50% 0, 100% 35%, 82% 100%, 18% 100%, 0 35%);
+}
+
+.energy-icon {
+  background: linear-gradient(135deg, #fff3bf 0 20%, #ffd166 21% 55%, #b197fc 56% 100%);
+  clip-path: polygon(58% 0, 100% 0, 67% 39%, 100% 39%, 24% 100%, 40% 56%, 0 56%);
 }
 
 button,
@@ -89,17 +149,169 @@ select:disabled {
   opacity: 0.45;
 }
 
+.option-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  gap: 2px 5px;
+  min-width: 100px;
+  max-width: 150px;
+  height: 55px;
+  padding: 5px 6px;
+  text-align: left;
+  background: #2c3850;
+  border: 2px solid #0b0e14;
+  box-shadow: inset 2px 2px 0 #56657f, inset -2px -2px 0 #1a2230;
+}
+
+.option-card:hover:not(:disabled) {
+  background: #46567a;
+  border-color: #a5d8ff;
+}
+
+.option-card.active {
+  border-color: #ffd166;
+  box-shadow: inset 2px 2px 0 #ffd166, inset -2px -2px 0 #9c6644;
+}
+
+.option-card.locked,
+.option-card.locked:disabled {
+  background: #353a44;
+  cursor: not-allowed;
+  opacity: 1;
+}
+
+.option-card.locked .card-icon,
+.option-card.locked .option-name,
+.option-card.locked .option-cost {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+
+.option-card.locked .lock-label {
+  color: #ff6b6b;
+  opacity: 1;
+}
+
+.option-card.unaffordable .option-cost,
+.option-cost.insufficient {
+  color: #ff6b6b;
+}
+
+.card-icon {
+  position: relative;
+  grid-row: 1 / 3;
+  align-self: center;
+  width: 22px;
+  height: 22px;
+  background: linear-gradient(135deg, #a5d8ff, #4dabf7 55%, #1864ab);
+  clip-path: polygon(50% 0, 92% 25%, 92% 75%, 50% 100%, 8% 75%, 8% 25%);
+}
+
+.card-icon::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  background: #fff3bf;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+
+.card-icon.building-icon {
+  clip-path: polygon(50% 0, 100% 30%, 100% 100%, 0 100%, 0 30%);
+}
+
+.card-icon.harvester-icon,
+.card-icon.vehicle-icon {
+  clip-path: polygon(10% 25%, 75% 25%, 100% 50%, 75% 75%, 10% 75%, 0 50%);
+}
+
+.card-icon.tower-icon {
+  clip-path: polygon(35% 0, 65% 0, 65% 35%, 100% 35%, 100% 100%, 0 100%, 0 35%, 35% 35%);
+}
+
+.card-icon.gunner-icon,
+.card-icon.frostGunner-icon,
+.card-icon.poisonStinger-icon {
+  clip-path: polygon(12% 20%, 52% 20%, 52% 40%, 100% 40%, 100% 60%, 52% 60%, 52% 100%, 12% 100%, 12% 62%, 0 62%, 0 38%, 12% 38%);
+}
+
+.card-icon.bulwark-icon,
+.card-icon.heavyArmor-icon {
+  clip-path: polygon(50% 0, 92% 20%, 82% 78%, 50% 100%, 18% 78%, 8% 20%);
+}
+
+.card-icon.combatAngel-icon {
+  clip-path: polygon(50% 35%, 0 0, 15% 65%, 50% 100%, 85% 65%, 100% 0);
+}
+
+.card-icon.titan-icon,
+.card-icon.warMech-icon,
+.card-icon.cornerGuard-icon,
+.card-icon.frostGiant-icon {
+  clip-path: polygon(20% 20%, 35% 0, 50% 20%, 65% 0, 80% 20%, 100% 50%, 80% 100%, 20% 100%, 0 50%);
+}
+
+.card-icon.miner-icon {
+  clip-path: polygon(15% 20%, 60% 20%, 60% 40%, 100% 50%, 60% 60%, 60% 80%, 15% 80%, 0 50%);
+}
+
+.card-icon.polarCore-icon,
+.card-icon.darkMatter-icon {
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+
+.card-icon.iceBuilder-icon,
+.card-icon.iceBarrier-icon,
+.card-icon.iceWall-icon,
+.card-icon.frostling-icon {
+  clip-path: polygon(50% 0, 100% 35%, 75% 100%, 25% 100%, 0 35%);
+}
+
+.option-name {
+  overflow: hidden;
+  color: #f1f3f5;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.option-cost {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  color: #ffd166;
+  font-size: 11px;
+  font-weight: bold;
+}
+
+.option-cost .resource-icon {
+  flex-basis: 10px;
+  width: 10px;
+  height: 10px;
+}
+
+.lock-label {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  color: #ff6b6b;
+  font-size: 10px;
+  font-weight: bold;
+  text-shadow: 1px 1px 0 #0b0e14;
+}
+
+.empty-options {
+  align-self: center;
+  padding: 8px;
+  color: #8995a8;
+  font-size: 11px;
+}
+
 #time,
 #level {
   color: #ffd166;
-}
-
-#crystals {
-  color: #8bd3ff;
-}
-
-#energy {
-  color: #b197fc;
 }
 
 #selection,
@@ -109,6 +321,10 @@ select:disabled {
 
 #status {
   max-width: 560px;
+}
+
+.language-group {
+  margin-left: auto;
 }
 
 @media (max-width: 800px) {
@@ -121,9 +337,18 @@ select:disabled {
     margin-left: 0;
   }
 
+  .option-grid {
+    max-width: 88vw;
+  }
+
   button,
   select {
     max-width: 150px;
     padding: 4px 6px;
+  }
+
+  .option-card {
+    min-width: 88px;
+    max-width: 120px;
   }
 }

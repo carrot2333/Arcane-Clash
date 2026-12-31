@@ -31,8 +31,8 @@ npm start
 
 ## Steuerung
 
-- **WASD / Pfeiltasten** oder **Mittelklick-Ziehen**: Kamera bewegen.
-- **Linksklick / Ziehen**: blaue Einheiten oder ein Gebäude auswählen.
+- **WASD / Pfeiltasten** oder **Linksklick-Ziehen**: Kamera bewegen.
+- **Linksklick**: blaue Einheiten oder ein Gebäude auswählen. **Shift + Linksklick-Ziehen**: Bereich auswählen.
 - **Rechtsklick**: bewegen, angreifen, Kristall ernten oder Sammelpunkt setzen.
 - **B**: Minen-Bohren umschalten. **F**: Artillerie-Belagerungsmodus umschalten.
 - Nutze die untere Leiste zum Platzieren von Gebäuden, Rekrutieren, Neustart und Sprachwechsel.
