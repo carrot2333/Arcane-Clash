@@ -58,3 +58,13 @@ test('crystal clusters are drawn as faceted polygons', () => {
   game.drawCrystals();
   assert.ok(polygons > 0);
 });
+
+test('selected entity names follow the active language', () => {
+  const game = makeGame();
+  const base = game.engine.state.entities.find((entity) => entity.type === 'mainBase' && entity.side === 'blue');
+  game.selected = new Set([base.id]);
+  game.setLanguage('en');
+  assert.equal(game.snapshot().selected[0].name, 'Main Base');
+  game.setLanguage('zh-TW');
+  assert.equal(game.snapshot().selected[0].name, '主基地');
+});

@@ -2,6 +2,7 @@ import { Engine } from './engine.js';
 import { BUILDABLE, BUILDINGS, CRYSTAL_TYPES, MAP_SIZE, TILE, UNITS } from './data.js';
 import { canPlaceBuilding, crystalCenter, distance, getDef } from './logic.js';
 import { drawBuildingSprite, drawCrystalSprite, drawUnitSprite } from './sprites.js';
+import { localizedName } from './names.js';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
@@ -12,6 +13,7 @@ export class Game {
     this.ctx.imageSmoothingEnabled = false;
     this.onUpdate = onUpdate;
     this.engine = new Engine();
+    this.language = 'en';
     this.keys = new Set();
     this.running = false;
     this.bindInput();
@@ -82,6 +84,10 @@ export class Game {
     this.engine.update(dt);
   }
 
+  setLanguage(language) {
+    this.language = language;
+  }
+
   snapshot() {
     const selected = [...this.selected]
       .map((id) => this.engine.entityById(id))
@@ -89,7 +95,7 @@ export class Game {
       .map((entity) => ({
         id: entity.id,
         type: entity.type,
-        name: getDef(entity).name,
+        name: localizedName(entity.type, this.language, getDef(entity).name),
         kind: entity.kind,
         hp: Math.ceil(entity.hp),
         maxHp: entity.maxHp,

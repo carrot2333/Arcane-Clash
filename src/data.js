@@ -93,13 +93,13 @@ export const UNITS = {
     unlock: 15, trainTime: 7, capacity: 500, radius: 0.7, harvester: true, bounty: 0
   },
   lightSoldier: {
-    name: '輕甲士兵', cost: 500, hp: 180, armor: 250, speed: 1.6, range: 0,
-    damage: 0, cooldown: 1, attackType: 'none', armorType: 'light', radius: 0.35,
+    name: '輕甲士兵', cost: 500, hp: 180, armor: 250, speed: 1.6, range: 0.7,
+    damage: 18, cooldown: 0.8, attackType: 'melee', armorType: 'light', radius: 0.35,
     summon: true, bounty: 0
   },
   heavySoldier: {
-    name: '重甲士兵', cost: 750, hp: 180, armor: 500, speed: 1.2, range: 0,
-    damage: 0, cooldown: 1, attackType: 'none', armorType: 'iron', radius: 0.4,
+    name: '重甲士兵', cost: 750, hp: 180, armor: 500, speed: 1.2, range: 0.7,
+    damage: 22, cooldown: 1, attackType: 'melee', armorType: 'iron', radius: 0.4,
     summon: true, bounty: 0
   },
   normalSoldier: {
