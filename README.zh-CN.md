@@ -4,6 +4,21 @@
 
 一个可在 Mac、Windows 和 Linux 上通过浏览器运行的 2D 像素风即时战略游戏。
 
+## 下载
+
+目前没有独立安装包，请从 [GitHub 项目](https://github.com/carrot2333/Arcane-Clash) 下载源代码：
+
+- 在 GitHub 选择 **Code → Download ZIP** 并解压，或
+- 执行 `git clone https://github.com/carrot2333/Arcane-Clash.git`，进入 `Arcane-Clash` 目录。
+
+## 怎么玩
+
+1. 用左键点击或拖选选择蓝色单位或建筑。
+2. 右键点击水晶簇指定采矿车采集；采矿车会自动把水晶交回最近的主基地或接收站。
+3. 使用底部控制栏建造产能器和训练单位；右键点击生产建筑可设置集合点。
+4. 保护蓝色主基地，并摧毁红色主基地即可获胜。
+5. 下一级所需 EXP 为 `350 + 250 × (k - 1)`，其中 `k` 是当前等级。
+
 ## 运行
 
 需要 Node.js 20 或更高版本，无需安装依赖。

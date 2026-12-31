@@ -4,6 +4,21 @@
 
 Un RTS de pixel art 2D que funciona en el navegador en Mac, Windows y Linux.
 
+## Descargar
+
+No hay un instalador independiente. Descarga el código fuente desde el [repositorio de GitHub](https://github.com/carrot2333/Arcane-Clash):
+
+- En GitHub, elige **Code → Download ZIP** y extrae el archivo, o
+- clónalo con `git clone https://github.com/carrot2333/Arcane-Clash.git` y entra en el directorio `Arcane-Clash`.
+
+## Cómo jugar
+
+1. Selecciona unidades o edificios azules con clic izquierdo o selección por arrastre.
+2. Haz clic derecho en un grupo de cristales para asignar cosechadoras; estas entregan cristales automáticamente a la base o estación de recepción más cercana.
+3. Usa la barra inferior para construir generadores y reclutar unidades. Haz clic derecho en un edificio de producción para establecer su punto de reunión.
+4. Protege tu base principal azul y destruye la base principal roja para ganar.
+5. La EXP necesaria para el siguiente nivel es `350 + 250 × (k - 1)`, donde `k` es el nivel actual.
+
 ## Ejecutar
 
 Se requiere Node.js 20 o superior. No se necesitan dependencias.
