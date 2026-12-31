@@ -134,6 +134,16 @@ body {
   padding: 2px;
 }
 
+.dev-mode {
+  padding: 2px 5px;
+  color: #1c1c1c;
+  background: #ffd166;
+  border: 1px solid #fff3bf;
+  font-size: 10px;
+  font-weight: bold;
+  letter-spacing: 0.08em;
+}
+
 .resource-readout {
   display: inline-flex;
   align-items: center;

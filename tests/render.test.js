@@ -68,3 +68,13 @@ test('selected entity names follow the active language', () => {
   game.setLanguage('zh-TW');
   assert.equal(game.snapshot().selected[0].name, '主基地');
 });
+
+test('selected production buildings draw a visible selection frame', () => {
+  const game = makeGame();
+  const barracks = game.engine.state.entities.find((entity) => entity.type === 'barracks' && entity.side === 'blue');
+  game.selected = new Set([barracks.id]);
+  let frames = 0;
+  game.ctx.strokeRect = () => { frames += 1; };
+  game.drawBuilding(barracks);
+  assert.equal(frames, 1);
+});

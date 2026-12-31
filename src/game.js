@@ -29,6 +29,7 @@ export class Game {
     this.mouseWorld = null;
     this.buildType = null;
     this.notice = '';
+    this.commandBuffer = '';
     const base = this.engine.state.entities.find((entity) => entity.type === 'mainBase' && entity.side === 'blue');
     this.camera = { x: base.x - this.viewWidth() / 2, y: base.y - this.viewHeight() / 2 };
     this.clampCamera();
@@ -184,6 +185,24 @@ export class Game {
     this.canvas.addEventListener('contextmenu', (event) => event.preventDefault());
     window.addEventListener('keydown', (event) => {
       if (['SELECT', 'INPUT', 'TEXTAREA', 'BUTTON'].includes(event.target.tagName)) return;
+      const key = typeof event.key === 'string' && event.key.length === 1 ? event.key.toLowerCase() : event.key;
+      if (this.commandBuffer) {
+        this.commandBuffer += key;
+        if (this.commandBuffer === '!dev') {
+          this.commandBuffer = '';
+          this.engine.toggleDeveloperMode();
+          this.onUpdate(this.snapshot());
+        } else if (!'!dev'.startsWith(this.commandBuffer)) {
+          this.commandBuffer = '';
+        }
+        event.preventDefault();
+        return;
+      }
+      if (key === '!') {
+        this.commandBuffer = '!';
+        event.preventDefault();
+        return;
+      }
       this.keys.add(event.code);
       if (event.code === 'Escape') {
         this.buildType = null;
@@ -206,9 +225,17 @@ export class Game {
   }
 
   entityAt(point) {
-    return [...this.engine.state.entities].reverse().find((entity) =>
-      entity.hp > 0 && distance(point, entity) <= Math.max(0.6, getDef(entity).radius ?? entity.radius ?? 0.5)
-    ) ?? null;
+    return [...this.engine.state.entities].reverse().find((entity) => {
+      if (entity.hp <= 0) return false;
+      const def = getDef(entity);
+      if (entity.kind === 'building') {
+        const halfW = (entity.w ?? def.size ?? 1) / 2;
+        const halfH = (entity.h ?? def.size ?? 1) / 2;
+        return point.x >= entity.x - halfW && point.x <= entity.x + halfW &&
+          point.y >= entity.y - halfH && point.y <= entity.y + halfH;
+      }
+      return distance(point, entity) <= Math.max(0.6, entity.radius ?? def?.radius ?? 0.5);
+    }) ?? null;
   }
 
   crystalAt(point) {
@@ -376,6 +403,17 @@ export class Game {
   drawBuilding(entity) {
     const def = getDef(entity);
     drawBuildingSprite(this, entity, def);
+    if (this.selected.has(entity.id)) {
+      this.ctx.strokeStyle = '#ffd166';
+      this.ctx.lineWidth = 2;
+      const size = (def.size + 0.24) * TILE;
+      this.ctx.strokeRect(
+        Math.round((entity.x - this.camera.x) * TILE - size / 2),
+        Math.round((entity.y - this.camera.y) * TILE - size / 2),
+        Math.round(size),
+        Math.round(size)
+      );
+    }
     const half = def.size / 2;
     if (entity.queue?.length) {
       this.worldRect(entity.x - half, entity.y + half + 0.2, def.size * (1 - entity.queue[0].remaining / entity.queue[0].total), 0.18, '#ffd166');

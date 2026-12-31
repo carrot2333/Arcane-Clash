@@ -69,6 +69,18 @@ test('resource readouts use icons and locked cards show level labels', async () 
   assert.equal(crystals.textContent, '1000');
   assert.equal(energy.textContent, '500');
   assert.doesNotMatch(`${crystals.textContent}${energy.textContent}`, /crystal:|energy:/i);
+  const devMode = elements.get('dev-mode');
+  assert.equal(devMode.hidden, true);
+  game.engine.setDeveloperMode(true);
+  game.onUpdate(game.snapshot());
+  assert.equal(crystals.textContent, '∞');
+  assert.equal(energy.textContent, '∞');
+  assert.equal(devMode.hidden, false);
+  game.engine.setDeveloperMode(false);
+  game.onUpdate(game.snapshot());
+  assert.equal(crystals.textContent, '1000');
+  assert.equal(energy.textContent, '500');
+  assert.equal(devMode.hidden, true);
   const buildCards = elements.get('build-select').children.filter((child) => child.className.includes('option-card'));
   assert.equal(buildCards.length, 10);
   const lockedBuilding = buildCards.find((card) => card.dataset.type === 'generator2');

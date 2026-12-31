@@ -83,3 +83,45 @@ test('shift left drag keeps box selection and does not move the camera', () => {
   assert.equal(game.selected.has(unit.id), true);
   assert.equal(game.drag, null);
 });
+
+test('building hit testing uses the footprint and selects production buildings', () => {
+  const { game, canvas, window } = makeGame();
+  const base = game.engine.state.entities.find((entity) => entity.type === 'mainBase' && entity.side === 'blue');
+  assert.equal(game.entityAt({ x: base.x + 3, y: base.y }), null);
+  assert.equal(game.entityAt({ x: base.x + 2, y: base.y })?.id, base.id);
+  const barracks = game.engine.state.entities.find((entity) => entity.type === 'barracks' && entity.side === 'blue');
+  const corner = { x: barracks.x - 1.4, y: barracks.y - 1.4 };
+  assert.equal(game.entityAt(corner)?.id, barracks.id);
+  game.selected.clear();
+  const x = (corner.x - game.camera.x) * 16;
+  const y = (corner.y - game.camera.y) * 16;
+  canvas.emit('mousedown', mouseEvent(0, x, y));
+  window.emit('mouseup', mouseEvent(0, x, y));
+  assert.equal(game.selected.has(barracks.id), true);
+  assert.equal(game.snapshot().selectedBuilding?.type, 'barracks');
+});
+
+test('typing !dev toggles infinite blue resources without triggering camera keys', () => {
+  const { game, window } = makeGame();
+  const press = (key, code) => window.emit('keydown', {
+    key, code, target: { tagName: 'CANVAS' }, preventDefault() {}
+  });
+  const sequence = [['!', 'Digit1'], ['d', 'KeyD'], ['e', 'KeyE'], ['v', 'KeyV']];
+  for (const [key, code] of sequence) press(key, code);
+  assert.equal(game.engine.developerMode, true);
+  assert.equal(game.engine.state.sides.blue.crystals, Infinity);
+  assert.equal(game.engine.state.sides.blue.energy, Infinity);
+  assert.equal(game.engine.state.sides.red.crystals, 1000);
+  assert.equal(game.engine.snapshot().crystals, '∞');
+  assert.equal(game.engine.snapshot().energy, '∞');
+  assert.equal(game.keys.has('KeyD'), false);
+  const barracks = game.engine.state.entities.find((entity) => entity.type === 'barracks' && entity.side === 'blue');
+  assert.equal(game.engine.train(barracks.id, 'normalSoldier').ok, true);
+  assert.equal(game.engine.state.sides.blue.energy, Infinity);
+  game.engine.reset();
+  assert.equal(game.engine.state.sides.blue.crystals, Infinity);
+  for (const [key, code] of sequence) press(key, code);
+  assert.equal(game.engine.developerMode, false);
+  assert.equal(game.engine.state.sides.blue.crystals, 1000);
+  assert.equal(game.engine.state.sides.blue.energy, 500);
+});
