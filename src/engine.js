@@ -41,14 +41,42 @@ function segmentDistance(point, start, end) {
 
 export class Engine {
   constructor() {
+    this.developerMode = false;
+    this.developerResources = null;
     this.reset();
   }
 
   reset() {
     this.state = createInitialState();
+    this.developerResources = null;
+    if (this.developerMode) {
+      this.state.sides.blue.crystals = Infinity;
+      this.state.sides.blue.energy = Infinity;
+    }
     this.effectId = 1;
     this.attackTimer = 20;
     this.aiTimer = 0;
+  }
+
+  setDeveloperMode(enabled) {
+    const next = Boolean(enabled);
+    if (next === this.developerMode) return this.developerMode;
+    const blue = this.state.sides.blue;
+    if (next) {
+      this.developerResources = { crystals: blue.crystals, energy: blue.energy };
+      blue.crystals = Infinity;
+      blue.energy = Infinity;
+    } else {
+      blue.crystals = this.developerResources?.crystals ?? 1000;
+      blue.energy = this.developerResources?.energy ?? 500;
+      this.developerResources = null;
+    }
+    this.developerMode = next;
+    return this.developerMode;
+  }
+
+  toggleDeveloperMode() {
+    return this.setDeveloperMode(!this.developerMode);
   }
 
   normalize(entity) {
@@ -1252,8 +1280,9 @@ export class Engine {
     return {
       time: this.state.time,
       winner: this.state.winner,
-      crystals: Math.floor(blue.crystals),
-      energy: Math.floor(blue.energy),
+      crystals: this.developerMode ? '∞' : Math.floor(blue.crystals),
+      energy: this.developerMode ? '∞' : Math.floor(blue.energy),
+      developerMode: this.developerMode,
       level: blue.level,
       exp: Math.floor(blue.exp),
       expRequired: Math.floor(expRequired(blue.level)),

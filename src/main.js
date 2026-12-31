@@ -8,6 +8,7 @@ const timeLabel = document.querySelector('#time');
 const crystalsLabel = document.querySelector('#crystals');
 const energyLabel = document.querySelector('#energy');
 const levelLabel = document.querySelector('#level');
+const devModeLabel = document.querySelector('#dev-mode');
 const selectionLabel = document.querySelector('#selection');
 const statusLabel = document.querySelector('#status');
 const buildSelect = document.querySelector('#build-select');
@@ -165,6 +166,7 @@ function updateUI(snapshot) {
   crystalsLabel.title = t('crystals');
   energyLabel.title = t('energy');
   levelLabel.textContent = `Lv.${current.level} · EXP ${current.exp}/${current.expRequired}${current.beacon ? ` · ${t('beacon')}` : ''}`;
+  devModeLabel.hidden = !current.developerMode;
   selectionLabel.textContent = current.selected.length
     ? current.selected.map((entity) => `${entity.name} ${entity.hp}/${entity.maxHp}`).join(' · ')
     : t('noSelection');
