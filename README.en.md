@@ -2,39 +2,38 @@
 
 [Language selection](README.md) · English
 
-A tiny 2D pixel-art RTS that runs entirely in the browser. The game fills the screen, with the control bar below the battlefield.
+A browser-based 2D pixel-art RTS for Mac, Windows and Linux.
 
 ## Run
 
+Requires Node.js 20 or newer. No package dependencies are required.
+
 ```bash
-python3 -m http.server 8080
+npm start
 ```
 
-Open `http://localhost:8080` in a modern browser. No dependencies are required.
+Open `http://127.0.0.1:8080` in a modern browser.
 
 ## Controls
 
-- **Left-click** a blue unit, or drag a box, to select it.
-- **Right-click** the ground to move the selected units.
-- **Right-click** an enemy unit or the red base to attack it.
-- Use **Infantry** and **Tank** in the bottom bar to train units.
-- Use **Restart** to start a new match.
-- Use the **Language** menu to switch the interface.
+- **WASD / arrow keys** or **middle-mouse drag**: move the camera.
+- **Left-click / drag**: select blue units or a building.
+- **Right-click**: move, attack, harvest a crystal cluster, or set a rally point.
+- **B**: toggle miner burrow. **F**: toggle artillery siege mode.
+- Use the bottom bar to place buildings, train units, restart, or change language.
+- Click the bottom-right minimap to jump the camera.
 
-## Units
+## Game systems
 
-- **Infantry**: 50 resources, fast and cheap.
-- **Tank**: 150 resources, slower but much tougher.
+- 96×96 grass map with blue, purple and gold crystal fields.
+- Harvesters, crystal delivery, generators, energy, construction and production queues.
+- Team EXP, level unlocks, time income, combat rewards and the center XP beacon.
+- Infantry, vehicles, support units, siege units, towers, neutral bosses and team buffs.
+- Destroy the red main base to win; lose your blue main base to lose.
 
-Both sides slowly gain resources. The red side is controlled by a simple AI.
-
-## Goal
-
-Destroy the red base to win. If your blue base is destroyed, you lose.
-
-## Checks
+## Verification
 
 ```bash
-npm test
 npm run check
+npm test
 ```

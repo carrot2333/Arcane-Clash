@@ -41,18 +41,22 @@ body {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
-  padding: 8px 12px;
+  gap: 6px 12px;
+  padding: 7px 10px;
   color: #e8e8e8;
   background: #202838;
   border-top: 4px solid #0b0e14;
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .bar-group {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
+}
+
+.status-group {
+  flex-wrap: wrap;
 }
 
 .command-group {
@@ -61,7 +65,8 @@ body {
 
 button,
 select {
-  padding: 6px 10px;
+  max-width: 190px;
+  padding: 5px 8px;
   color: #fff;
   font: inherit;
   background: #35415a;
@@ -78,34 +83,47 @@ button:active:not(:disabled) {
   transform: translateY(1px);
 }
 
-button:disabled {
+button:disabled,
+select:disabled {
   cursor: not-allowed;
   opacity: 0.45;
 }
 
-select {
-  padding: 5px;
-}
-
-#status {
+#time,
+#level {
   color: #ffd166;
 }
 
-#resources {
+#crystals {
   color: #8bd3ff;
 }
 
-#selection {
+#energy {
+  color: #b197fc;
+}
+
+#selection,
+#status {
   color: #c7f9cc;
 }
 
-@media (max-width: 700px) {
+#status {
+  max-width: 560px;
+}
+
+@media (max-width: 800px) {
   #control-bar {
-    gap: 6px;
-    font-size: 12px;
+    gap: 5px;
+    font-size: 11px;
   }
 
   .command-group {
     margin-left: 0;
+  }
+
+  button,
+  select {
+    max-width: 150px;
+    padding: 4px 6px;
   }
 }
