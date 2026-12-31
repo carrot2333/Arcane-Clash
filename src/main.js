@@ -27,7 +27,8 @@ if (!LANGUAGES.includes(lang)) lang = 'en';
 languageSelect.value = lang;
 
 let game;
-let lastBuildingId = null;
+let lastBuildSignature = '';
+let lastTrainSignature = '';
 
 function t(key, vars) {
   return translate(lang, key, vars);
@@ -39,41 +40,116 @@ function formatTime(seconds) {
   return `${String(minutes).padStart(2, '0')}:${String(rest).padStart(2, '0')}`;
 }
 
+function resourceIcon(resource) {
+  const icon = document.createElement('span');
+  icon.className = `resource-icon ${resource === 'crystals' ? 'crystal-icon' : 'energy-icon'}`;
+  if (icon.setAttribute) icon.setAttribute('aria-hidden', 'true');
+  return icon;
+}
+
+function unitIconKind(type, def) {
+  if (def.harvester) return 'harvester-icon';
+  if (type === 'siegeCar' || type === 'artillery') return 'vehicle-icon';
+  return 'unit-icon';
+}
+
+function makeOptionCard(type, def, resource, kind, onClick) {
+  const card = document.createElement('button');
+  card.type = 'button';
+  card.className = 'option-card';
+  card.dataset.type = type;
+  const icon = document.createElement('span');
+  icon.className = `card-icon ${kind} ${type}-icon`;
+  const name = document.createElement('span');
+  name.className = 'option-name';
+  name.textContent = def.name;
+  const cost = document.createElement('span');
+  cost.className = 'option-cost';
+  const amount = document.createElement('span');
+  amount.textContent = String(def.cost);
+  cost.append(resourceIcon(resource), amount);
+  card.append(icon, name, cost);
+  const blue = game.engine.state.sides.blue;
+  const locked = blue.level < (def.unlock ?? 1);
+  if (locked) {
+    card.disabled = true;
+    card.className += ' locked';
+    const lock = document.createElement('span');
+    lock.className = 'lock-label';
+    lock.textContent = `Lv.${def.unlock}`;
+    card.append(lock);
+    card.title = t('reason-level');
+  } else {
+    if ((blue[resource] ?? 0) < def.cost) {
+      card.className += ' unaffordable';
+      amount.className = 'insufficient';
+    }
+    card.title = `${def.name} · ${def.cost}`;
+  }
+  card.addEventListener('click', () => onClick(type));
+  return card;
+}
+
 function fillBuildOptions() {
+  const blue = game.engine.state.sides.blue;
+  const signature = [lang, blue.level, blue.crystals, game.buildType].join('|');
+  if (signature === lastBuildSignature) return;
+  lastBuildSignature = signature;
   const previous = buildSelect.value;
   buildSelect.replaceChildren();
   for (const type of BUILDABLE) {
     const def = BUILDINGS[type];
-    const option = document.createElement('option');
-    option.value = type;
-    option.textContent = `${def.name} · ${def.cost}`;
-    buildSelect.append(option);
+    const kind = def.category === 'tower' ? 'tower-icon' : 'building-icon';
+    const card = makeOptionCard(type, def, 'crystals', kind, (selected) => {
+      buildSelect.value = selected;
+      game.setBuildType(selected);
+    });
+    if (game.buildType === type) card.className += ' active';
+    buildSelect.append(card);
   }
-  if (BUILDABLE.includes(previous)) buildSelect.value = previous;
+  if (game.buildType && BUILDABLE.includes(game.buildType)) buildSelect.value = game.buildType;
+  else if (BUILDABLE.includes(previous)) buildSelect.value = previous;
+  else buildSelect.value = BUILDABLE[0];
 }
 
 function fillTrainOptions(building) {
+  const types = building ? BUILDINGS[building.type]?.train ?? [] : [];
+  const blue = game.engine.state.sides.blue;
+  const signature = [lang, building?.id ?? null, building?.type ?? null, blue.level, blue.crystals, blue.energy, types.join(',')].join('|');
+  if (signature === lastTrainSignature) return;
+  lastTrainSignature = signature;
   const previous = trainSelect.value;
   trainSelect.replaceChildren();
-  const types = building ? BUILDINGS[building.type]?.train ?? [] : [];
-  for (const type of types) {
-    const def = UNITS[type];
-    const option = document.createElement('option');
-    option.value = type;
-    const resource = def.resource === 'crystals' ? t('crystals') : t('energy');
-    option.textContent = `${def.name} · ${def.cost}${resource}${game.engine.state.sides.blue.level < def.unlock ? ` · Lv.${def.unlock}` : ''}`;
-    trainSelect.append(option);
-  }
   trainSelect.disabled = types.length === 0;
   trainButton.disabled = types.length === 0;
-  if (types.includes(previous)) trainSelect.value = previous;
+  if (types.length === 0) {
+    trainSelect.value = '';
+    const empty = document.createElement('span');
+    empty.className = 'empty-options';
+    empty.textContent = t('reason-select-building');
+    trainSelect.append(empty);
+    return;
+  }
+  for (const type of types) {
+    const def = UNITS[type];
+    const card = makeOptionCard(type, def, def.resource ?? 'energy', unitIconKind(type, def), (selected) => {
+      trainSelect.value = selected;
+      game.trainSelected(selected);
+    });
+    trainSelect.append(card);
+  }
+  const previousUnlocked = types.includes(previous) && blue.level >= (UNITS[previous]?.unlock ?? 1);
+  const firstUnlocked = types.find((type) => blue.level >= (UNITS[type].unlock ?? 1));
+  trainSelect.value = previousUnlocked ? previous : firstUnlocked ?? types[0];
 }
 
 function updateUI(snapshot) {
   const current = snapshot ?? game.snapshot();
   timeLabel.textContent = formatTime(current.time);
-  crystalsLabel.textContent = `${t('crystals')}: ${current.crystals}`;
-  energyLabel.textContent = `${t('energy')}: ${current.energy}`;
+  crystalsLabel.textContent = String(current.crystals);
+  energyLabel.textContent = String(current.energy);
+  crystalsLabel.title = t('crystals');
+  energyLabel.title = t('energy');
   levelLabel.textContent = `Lv.${current.level} · EXP ${current.exp}/${current.expRequired}${current.beacon ? ` · ${t('beacon')}` : ''}`;
   selectionLabel.textContent = current.selected.length
     ? current.selected.map((entity) => `${entity.name} ${entity.hp}/${entity.maxHp}`).join(' · ')
@@ -83,11 +159,8 @@ function updateUI(snapshot) {
     : current.notice
       ? t(`reason-${current.notice}`)
       : t('controls');
-  const building = current.selectedBuilding;
-  if (building?.id !== lastBuildingId) {
-    lastBuildingId = building?.id ?? null;
-    fillTrainOptions(building);
-  }
+  fillBuildOptions();
+  fillTrainOptions(current.selectedBuilding);
   placeButton.textContent = current.buildType ? t('cancel') : t('place');
   abilityButton.disabled = !current.selected.some((entity) => entity.type === 'miner' || entity.type === 'artillery');
 }
@@ -97,22 +170,28 @@ function applyLanguage() {
   document.querySelectorAll('[data-i18n]').forEach((element) => {
     element.textContent = t(element.dataset.i18n);
   });
-  fillBuildOptions();
-  lastBuildingId = null;
+  lastBuildSignature = '';
+  lastTrainSignature = '';
   updateUI();
 }
 
 game = new Game(canvas, { onUpdate: updateUI });
 
-placeButton.addEventListener('click', () => game.setBuildType(buildSelect.value));
-trainButton.addEventListener('click', () => game.trainSelected(trainSelect.value));
+placeButton.addEventListener('click', () => {
+  if (game.buildType) game.setBuildType(game.buildType);
+  else if (buildSelect.value) game.setBuildType(buildSelect.value);
+});
+trainButton.addEventListener('click', () => {
+  if (trainSelect.value) game.trainSelected(trainSelect.value);
+});
 abilityButton.addEventListener('click', () => {
   const selected = game.snapshot().selected;
   if (selected.some((entity) => entity.type === 'miner')) game.toggleSelectedAbility('burrow');
   else game.toggleSelectedAbility('artillery');
 });
 restartButton.addEventListener('click', () => {
-  lastBuildingId = null;
+  lastBuildSignature = '';
+  lastTrainSignature = '';
   game.reset();
 });
 languageSelect.addEventListener('change', () => {

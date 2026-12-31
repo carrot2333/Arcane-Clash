@@ -31,8 +31,8 @@ Abre `http://127.0.0.1:8080` en un navegador moderno.
 
 ## Controles
 
-- **WASD / flechas** o **arrastrar con el botón central**: mover la cámara.
-- **Clic izquierdo / arrastrar**: seleccionar unidades azules o un edificio.
+- **WASD / flechas** o **arrastrar con el botón izquierdo**: mover la cámara.
+- **Clic izquierdo**: seleccionar unidades azules o un edificio. **Mayús + arrastrar con el botón izquierdo**: selección por área.
 - **Clic derecho**: mover, atacar, recolectar cristales o establecer un punto de reunión.
 - **B**: alternar excavación del minero. **F**: alternar modo sitio de artillería.
 - Usa la barra inferior para colocar edificios, reclutar, reiniciar o cambiar idioma.

@@ -12,23 +12,29 @@
       <canvas id="game" width="640" height="360"></canvas>
     </section>
     <footer id="control-bar">
-      <div class="bar-group status-group">
+      <div class="bar-group status-group primary-status">
         <strong data-i18n="title">Arcane Clash</strong>
         <span id="time"></span>
-        <span id="crystals"></span>
-        <span id="energy"></span>
+        <span class="resource-readout"><span class="resource-icon crystal-icon" aria-hidden="true"></span><span id="crystals"></span></span>
+        <span class="resource-readout"><span class="resource-icon energy-icon" aria-hidden="true"></span><span id="energy"></span></span>
         <span id="level"></span>
         <span id="selection"></span>
       </div>
       <div class="bar-group command-group">
-        <select id="build-select" aria-label="Build"></select>
+        <div class="option-group">
+          <span class="option-label" data-i18n="build">Build</span>
+          <div id="build-select" class="option-grid" role="group" aria-label="Build"></div>
+        </div>
         <button id="place-button" type="button" data-i18n="place"></button>
-        <select id="train-select" aria-label="Train"></select>
+        <div class="option-group">
+          <span class="option-label" data-i18n="train">Train</span>
+          <div id="train-select" class="option-grid" role="group" aria-label="Train"></div>
+        </div>
         <button id="train-button" type="button" data-i18n="train"></button>
         <button id="ability-button" type="button" data-i18n="ability"></button>
         <button id="restart" type="button" data-i18n="restart"></button>
       </div>
-      <div class="bar-group status-group">
+      <div class="bar-group status-group secondary-status">
         <span id="status"></span>
       </div>
       <div class="bar-group language-group">

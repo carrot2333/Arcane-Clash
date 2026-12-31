@@ -1,0 +1,77 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+function element(id = '') {
+  return {
+    id,
+    value: '',
+    textContent: '',
+    disabled: false,
+    dataset: {},
+    children: [],
+    className: '',
+    addEventListener() {},
+    replaceChildren() {
+      this.children = [];
+    },
+    append(child) {
+      this.children.push(child);
+    },
+    setAttribute() {}
+  };
+}
+
+test('resource readouts use icons and locked cards show level labels', async () => {
+  const context = new Proxy({ imageSmoothingEnabled: true }, {
+    get(target, property) {
+      if (property in target) return target[property];
+      return () => {};
+    },
+    set(target, property, value) {
+      target[property] = value;
+      return true;
+    }
+  });
+  const canvas = Object.assign(element('game'), {
+    width: 640,
+    height: 360,
+    classList: { add() {}, remove() {} },
+    getContext: () => context,
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 640, height: 360 })
+  });
+  const elements = new Map([['game', canvas]]);
+  globalThis.document = {
+    documentElement: {},
+    querySelector(selector) {
+      const id = selector.slice(1);
+      if (!elements.has(id)) elements.set(id, element(id));
+      return elements.get(id);
+    },
+    querySelectorAll() {
+      return [];
+    },
+    createElement() {
+      return element();
+    }
+  };
+  globalThis.window = { addEventListener() {} };
+  globalThis.requestAnimationFrame = () => 1;
+  globalThis.localStorage = { getItem: () => null, setItem() {} };
+  await import('../src/main.js');
+  const crystals = elements.get('crystals');
+  const energy = elements.get('energy');
+  assert.equal(crystals.textContent, '1000');
+  assert.equal(energy.textContent, '500');
+  assert.doesNotMatch(`${crystals.textContent}${energy.textContent}`, /crystal:|energy:/i);
+  const buildCards = elements.get('build-select').children.filter((child) => child.className.includes('option-card'));
+  assert.equal(buildCards.length, 10);
+  const lockedBuilding = buildCards.find((card) => card.dataset.type === 'generator2');
+  assert.equal(lockedBuilding.disabled, true);
+  assert.match(lockedBuilding.className, /locked/);
+  assert.ok(lockedBuilding.children.some((child) => child.className === 'lock-label' && child.textContent === 'Lv.8'));
+  const trainCards = elements.get('train-select').children.filter((child) => child.className.includes('option-card'));
+  assert.equal(trainCards.length, 3);
+  const lockedHarvester = trainCards.find((card) => card.dataset.type === 'harvester2');
+  assert.equal(lockedHarvester.disabled, true);
+  assert.ok(lockedHarvester.children.some((child) => child.className === 'lock-label' && child.textContent === 'Lv.6'));
+});
