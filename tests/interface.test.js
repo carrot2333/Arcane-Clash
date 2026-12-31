@@ -10,12 +10,18 @@ function element(id = '') {
     dataset: {},
     children: [],
     className: '',
-    addEventListener() {},
+    handlers: {},
+    addEventListener(type, handler) {
+      this.handlers[type] = handler;
+    },
+    emit(type) {
+      this.handlers[type]?.({ preventDefault() {} });
+    },
     replaceChildren() {
       this.children = [];
     },
-    append(child) {
-      this.children.push(child);
+    append(...children) {
+      this.children.push(...children);
     },
     setAttribute() {}
   };
@@ -57,7 +63,7 @@ test('resource readouts use icons and locked cards show level labels', async () 
   globalThis.window = { addEventListener() {} };
   globalThis.requestAnimationFrame = () => 1;
   globalThis.localStorage = { getItem: () => null, setItem() {} };
-  await import('../src/main.js');
+  const { game } = await import('../src/main.js');
   const crystals = elements.get('crystals');
   const energy = elements.get('energy');
   assert.equal(crystals.textContent, '1000');
@@ -74,4 +80,24 @@ test('resource readouts use icons and locked cards show level labels', async () 
   const lockedHarvester = trainCards.find((card) => card.dataset.type === 'harvester2');
   assert.equal(lockedHarvester.disabled, true);
   assert.ok(lockedHarvester.children.some((child) => child.className === 'lock-label' && child.textContent === 'Lv.6'));
+  const barracks = game.engine.state.entities.find((entity) => entity.type === 'barracks' && entity.side === 'blue');
+  game.selected = new Set([barracks.id]);
+  game.onUpdate(game.snapshot());
+  const soldierCard = elements.get('train-select').children.find((child) => child.dataset.type === 'normalSoldier');
+  assert.equal(soldierCard.children.find((child) => child.className === 'option-name').textContent, 'Normal Soldier');
+  soldierCard.emit('click');
+  assert.equal(barracks.queue.length, 0);
+  assert.match(soldierCard.className, /active/);
+  elements.get('train-button').emit('click');
+  assert.equal(barracks.queue.length, 1);
+  const redBase = game.engine.state.entities.find((entity) => entity.type === 'mainBase' && entity.side === 'red');
+  redBase.hp = 0;
+  game.update(0.05);
+  game.onUpdate(game.snapshot());
+  assert.equal(elements.get('game-over').hidden, false);
+  assert.ok(elements.get('game-over-title').textContent.length > 0);
+  elements.get('game-over-restart').emit('click');
+  assert.equal(game.engine.state.winner, null);
+  assert.equal(elements.get('game-over').hidden, true);
+  assert.ok(game.engine.state.entities.find((entity) => entity.type === 'mainBase' && entity.side === 'red').hp > 0);
 });

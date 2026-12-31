@@ -1,6 +1,7 @@
 import { Game } from './game.js';
 import { BUILDABLE, BUILDINGS, UNITS } from './data.js';
 import { LANGUAGES, translate } from './i18n.js';
+import { localizedName } from './names.js';
 
 const canvas = document.querySelector('#game');
 const timeLabel = document.querySelector('#time');
@@ -16,6 +17,9 @@ const trainButton = document.querySelector('#train-button');
 const abilityButton = document.querySelector('#ability-button');
 const restartButton = document.querySelector('#restart');
 const languageSelect = document.querySelector('#language');
+const gameOver = document.querySelector('#game-over');
+const gameOverTitle = document.querySelector('#game-over-title');
+const gameOverRestart = document.querySelector('#game-over-restart');
 
 let lang;
 try {
@@ -60,9 +64,10 @@ function makeOptionCard(type, def, resource, kind, onClick) {
   card.dataset.type = type;
   const icon = document.createElement('span');
   icon.className = `card-icon ${kind} ${type}-icon`;
+  const displayName = localizedName(type, lang, def.name);
   const name = document.createElement('span');
   name.className = 'option-name';
-  name.textContent = def.name;
+  name.textContent = displayName;
   const cost = document.createElement('span');
   cost.className = 'option-cost';
   const amount = document.createElement('span');
@@ -84,7 +89,7 @@ function makeOptionCard(type, def, resource, kind, onClick) {
       card.className += ' unaffordable';
       amount.className = 'insufficient';
     }
-    card.title = `${def.name} · ${def.cost}`;
+    card.title = `${displayName} · ${def.cost}`;
   }
   card.addEventListener('click', () => onClick(type));
   return card;
@@ -112,6 +117,14 @@ function fillBuildOptions() {
   else buildSelect.value = BUILDABLE[0];
 }
 
+function updateTrainCardSelection() {
+  for (const card of trainSelect.children) {
+    if (!card.className.includes('option-card')) continue;
+    const selected = card.dataset.type === trainSelect.value;
+    card.className = `${card.className.replace(/ active/g, '')}${selected ? ' active' : ''}`;
+  }
+}
+
 function fillTrainOptions(building) {
   const types = building ? BUILDINGS[building.type]?.train ?? [] : [];
   const blue = game.engine.state.sides.blue;
@@ -134,13 +147,14 @@ function fillTrainOptions(building) {
     const def = UNITS[type];
     const card = makeOptionCard(type, def, def.resource ?? 'energy', unitIconKind(type, def), (selected) => {
       trainSelect.value = selected;
-      game.trainSelected(selected);
+      updateTrainCardSelection();
     });
     trainSelect.append(card);
   }
   const previousUnlocked = types.includes(previous) && blue.level >= (UNITS[previous]?.unlock ?? 1);
   const firstUnlocked = types.find((type) => blue.level >= (UNITS[type].unlock ?? 1));
   trainSelect.value = previousUnlocked ? previous : firstUnlocked ?? types[0];
+  updateTrainCardSelection();
 }
 
 function updateUI(snapshot) {
@@ -159,14 +173,20 @@ function updateUI(snapshot) {
     : current.notice
       ? t(`reason-${current.notice}`)
       : t('controls');
+  const hasWinner = Boolean(current.winner);
+  gameOver.hidden = !hasWinner;
+  if (hasWinner) gameOverTitle.textContent = t(current.winner === 'blue' ? 'victory' : current.winner === 'red' ? 'defeat' : 'draw');
+  gameOverRestart.textContent = t('restart');
   fillBuildOptions();
   fillTrainOptions(current.selectedBuilding);
+  updateTrainCardSelection();
   placeButton.textContent = current.buildType ? t('cancel') : t('place');
   abilityButton.disabled = !current.selected.some((entity) => entity.type === 'miner' || entity.type === 'artillery');
 }
 
 function applyLanguage() {
   document.documentElement.lang = lang;
+  game.setLanguage(lang);
   document.querySelectorAll('[data-i18n]').forEach((element) => {
     element.textContent = t(element.dataset.i18n);
   });
@@ -189,11 +209,14 @@ abilityButton.addEventListener('click', () => {
   if (selected.some((entity) => entity.type === 'miner')) game.toggleSelectedAbility('burrow');
   else game.toggleSelectedAbility('artillery');
 });
-restartButton.addEventListener('click', () => {
+function restartGame() {
   lastBuildSignature = '';
   lastTrainSignature = '';
   game.reset();
-});
+}
+
+restartButton.addEventListener('click', restartGame);
+gameOverRestart.addEventListener('click', restartGame);
 languageSelect.addEventListener('change', () => {
   lang = languageSelect.value;
   applyLanguage();
@@ -206,3 +229,5 @@ languageSelect.addEventListener('change', () => {
 
 applyLanguage();
 game.start();
+
+export { game };
