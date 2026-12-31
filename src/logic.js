@@ -10,7 +10,7 @@ import {
 } from './data.js';
 
 export function expRequired(level) {
-  return 150 * 1.15 ** level;
+  return 350 + 250 * (level - 1);
 }
 
 export function addExp(state, side, amount) {

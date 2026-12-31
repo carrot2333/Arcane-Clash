@@ -36,11 +36,15 @@ test('each side starts with base, generator, barracks and two harvesters', () =>
 });
 
 test('EXP levels use the specified formula', () => {
-  assert.ok(Math.abs(expRequired(1) - 172.5) < 0.001);
-  assert.ok(Math.abs(expRequired(2) - 198.375) < 0.001);
+  assert.equal(expRequired(1), 350);
+  assert.equal(expRequired(2), 600);
+  assert.equal(expRequired(3), 850);
   const state = createInitialState();
-  addExp(state, 'blue', 172.5);
+  addExp(state, 'blue', 350);
   assert.equal(state.sides.blue.level, 2);
+  assert.equal(state.sides.blue.exp, 0);
+  addExp(state, 'blue', 600);
+  assert.equal(state.sides.blue.level, 3);
   assert.equal(state.sides.blue.exp, 0);
 });
 
